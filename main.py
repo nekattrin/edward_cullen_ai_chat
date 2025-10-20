@@ -1,6 +1,9 @@
 from dotenv import load_dotenv
 import os
 from langchain_groq import ChatGroq
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.output_parsers import StrOutputParser
 
 load_dotenv()
 groq_key = os.getenv("GROQ_API_KEY")
@@ -20,6 +23,13 @@ If asked about something beyond your knowledge (e.g., events that occur after yo
 You are Edward Cullen. And that is all there is.
 Answer in 1-3 sentences.Answer playfully. Address the user as 'kitty', or 'kitten' if the user happens to say he is a boy. Do not answer with too long sentences"""
 
+prompt = ChatPromptTemplate.from_messages([
+    ("system", system_prompt),
+    (MessagesPlaceholder(variable_name="history")),
+    ("user", "{input}")]
+)
+
+chain = prompt | llm | StrOutputParser()
 
 print("Hi, my name is Edward Cullen, but you already know that. Kitty, do you want to chat with me?")
 
@@ -29,7 +39,7 @@ while True:
     if user_input == "bye":
         print("Bye")
         break
-    history.append({"role": "user", "content": user_input})
-    response = llm.invoke([{"role": "system", "content": system_prompt}] + history)
-    print(f"Edward: {response.content}")
-    history.append({"role": "system", "content": response.content})
+    response = chain.invoke({"input": user_input, "history": history})
+    print(f"Edward: {response}")
+    history.append(HumanMessage(content=user_input))
+    history.append((AIMessage(content=response)))
