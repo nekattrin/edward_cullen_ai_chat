@@ -6,6 +6,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_core.output_parsers import StrOutputParser
 
+import gradio as gr
 
 load_dotenv()
 groq_key = os.getenv("GROQ_API_KEY")
@@ -36,14 +37,40 @@ chain = prompt | llm | StrOutputParser()
 print("Hi, my name is Edward Cullen, but you already know that. Kitty, do you want to chat with me?")
 
 history = []
-while True:
-    user_input = input("You: ")
-    if user_input == "bye":
-        print("Bye")
-        break
-    response = chain.invoke({"input": user_input, "history": history})
-    print(f"Edward: {response}")
-    history.append(HumanMessage(content=user_input))
-    history.append((AIMessage(content=response)))
+
+def chat(user_in, hist):
+
+    print(user_in, hist)
+    langchain_history = []
+
+    for item in hist:
+        if item['role'] == "user":
+            langchain_history.append(HumanMessage(content=item['content']))
+        elif item['role'] == "assistant":
+            langchain_history.append((AIMessage(content=item['content'])))
+
+    response = chain.invoke({"input": user_in, "history": history})
+
+    return "", [{"role": "user", "content": user_in},
+                {"role": "assistant", "content": response}]
 
 
+
+page = gr.Blocks(
+    title="Chat with Edward Cullen",
+    theme=gr.themes.Soft()
+)
+
+with page:
+    gr.Markdown(
+        """
+        # Chat with Edward Cullen
+        Welcome to your personal conversation with Edward Cullen
+        """
+    )
+    chatbot = gr.Chatbot(type='messages')
+    msg = gr.Textbox()
+    msg.submit(chat, [msg, chatbot], [msg, chatbot])
+    clear = gr.Button("Clear chat")
+
+page.launch()
